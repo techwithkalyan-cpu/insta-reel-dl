@@ -1,1 +1,820 @@
-ok
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reel4K — Instagram Reel 4K Downloader</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #07070b;
+      background-image:
+        radial-gradient(ellipse 65% 45% at 15% 0%, rgba(221, 42, 123, 0.14), transparent 60%),
+        radial-gradient(ellipse 55% 40% at 90% 10%, rgba(129, 52, 175, 0.15), transparent 60%),
+        radial-gradient(ellipse 50% 35% at 50% 100%, rgba(245, 133, 41, 0.08), transparent 60%);
+      background-attachment: fixed;
+      min-height: 100vh;
+    }
+    .ig-gradient {
+      background: linear-gradient(135deg, #f58529 0%, #dd2a7b 45%, #8134af 78%, #515bd4 100%);
+    }
+    .ig-text {
+      background: linear-gradient(135deg, #f59e0b 0%, #ec4899 50%, #a855f7 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .glass {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(18px);
+    }
+    .glass-strong {
+      background: rgba(16, 16, 24, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(22px);
+    }
+    .progress-shimmer {
+      background-size: 200% 100%;
+      animation: shimmer 1.8s linear infinite;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in {
+      animation: fadeSlideUp 0.28s ease-out forwards;
+    }
+    textarea::-webkit-scrollbar,
+    .scroll-thin::-webkit-scrollbar {
+      width: 6px;
+    }
+    textarea::-webkit-scrollbar-thumb,
+    .scroll-thin::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.16);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="text-zinc-100 antialiased selection:bg-pink-500/30 selection:text-pink-100">
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <!-- Main Shell -->
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+    <!-- Top Header -->
+    <header class="flex flex-wrap items-center justify-between gap-4 mb-8">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl ig-gradient p-[1.5px] shadow-lg shadow-pink-500/20">
+          <div class="w-full h-full rounded-[14px] bg-[#0d0d14] flex items-center justify-center">
+            <i data-lucide="clapperboard" class="w-5 h-5 text-pink-400"></i>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-xl font-bold tracking-tight text-white">Reel<span class="ig-text">4K</span></h1>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-pink-500/15 text-pink-300 border border-pink-500/25">AUTO UPSCALE</span>
+          </div>
+          <p class="text-xs text-zinc-400">Instagram Reel Downloader • Original HD → 4K MP4 &amp; MP3</p>
+        </div>
+      </div>
+
+      <div id="server-status" class="flex items-center gap-2 px-3 py-1.5 rounded-full glass text-xs text-zinc-300">
+        <span id="status-dot" class="w-2 h-2 rounded-full bg-zinc-500 animate-pulse"></span>
+        <span id="status-text">Checking server...</span>
+      </div>
+    </header>
+
+    <!-- Hero Title -->
+    <section class="text-center max-w-2xl mx-auto mb-7">
+      <h2 class="text-2xl sm:text-4xl font-bold tracking-tight text-white leading-tight">
+        Paste Instagram Reel link, download in <span class="ig-text">Full 4K</span>
+      </h2>
+      <p class="mt-2.5 text-sm sm:text-base text-zinc-400">
+        Automatic ga highest original quality fetch chesi, FFmpeg Lanczos engine tho crisp <span class="text-zinc-200 font-medium">2160×3840 (4K)</span> MP4 leda <span class="text-zinc-200 font-medium">320 kbps MP3</span> ga save chesukondi.
+      </p>
+    </section>
+
+    <!-- Input Panel -->
+    <section class="glass rounded-3xl p-4 sm:p-6 shadow-2xl shadow-black/40 mb-6">
+      <!-- Top Row: Single / Batch Tabs + Mode Selector -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+        <div class="inline-flex p-1 rounded-2xl bg-black/40 border border-white/10 self-start">
+          <button type="button" id="tab-single" class="tab-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all bg-white/10 text-white shadow">
+            <i data-lucide="link-2" class="w-3.5 h-3.5"></i>
+            Single Reel
+          </button>
+          <button type="button" id="tab-batch" class="tab-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all text-zinc-400 hover:text-zinc-200">
+            <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+            Batch Links
+          </button>
+        </div>
+
+        <div class="inline-flex flex-wrap p-1 rounded-2xl bg-black/40 border border-white/10 gap-1" role="group" aria-label="Output mode">
+          <button type="button" data-mode="4k" class="mode-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ig-gradient text-white shadow-sm">
+            4K Auto
+          </button>
+          <button type="button" data-mode="original" class="mode-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition-all text-zinc-400 hover:text-zinc-200">
+            Original HD
+          </button>
+          <button type="button" data-mode="mp3" class="mode-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition-all text-zinc-400 hover:text-zinc-200">
+            Audio MP3
+          </button>
+        </div>
+      </div>
+
+      <!-- Single Link Form -->
+      <div id="panel-single" class="space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+              <i data-lucide="instagram" class="w-4 h-4 text-zinc-400"></i>
+            </div>
+            <input
+              id="single-url-input"
+              type="url"
+              placeholder="https://www.instagram.com/reel/..."
+              class="w-full pl-10 pr-20 py-3.5 rounded-2xl bg-black/50 border border-white/10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-pink-500/60 focus:ring-2 focus:ring-pink-500/20 transition"
+            />
+            <button
+              type="button"
+              id="btn-paste-single"
+              class="absolute right-2 top-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-medium text-zinc-300 transition flex items-center gap-1"
+            >
+              <i data-lucide="clipboard-paste" class="w-3 h-3"></i>
+              Paste
+            </button>
+          </div>
+          <button
+            type="button"
+            id="btn-fetch-single"
+            class="ig-gradient hover:opacity-95 active:scale-[0.98] transition px-6 py-3.5 rounded-2xl text-sm font-semibold text-white shadow-lg shadow-pink-500/25 flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
+          >
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span>Fetch Reel</span>
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400 px-1">
+          <span>Supports <code class="text-zinc-300">/reel/</code>, <code class="text-zinc-300">/reels/</code>, and video <code class="text-zinc-300">/p/</code> links</span>
+          <span id="mode-description" class="text-pink-300/90 font-medium">Auto: Highest original + FFmpeg 4K upscale (2160×3840)</span>
+        </div>
+      </div>
+
+      <!-- Batch Links Form -->
+      <div id="panel-batch" class="hidden space-y-3">
+        <div class="relative">
+          <textarea
+            id="batch-url-input"
+            rows="4"
+            placeholder="Okko line ki oka Instagram Reel link paste cheyandi:&#10;https://www.instagram.com/reel/Cx12345abc/&#10;https://www.instagram.com/reel/Cy67890xyz/"
+            class="w-full p-4 rounded-2xl bg-black/50 border border-white/10 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-pink-500/60 focus:ring-2 focus:ring-pink-500/20 transition resize-none leading-relaxed"
+          ></textarea>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 text-xs text-zinc-400">
+            <span id="batch-count" class="px-2.5 py-1 rounded-full bg-white/[0.06] border border-white/10 text-zinc-200 font-medium">0 valid links</span>
+            <button type="button" id="btn-clear-batch" class="hover:text-zinc-200 transition underline underline-offset-2">Clear</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              id="btn-fetch-batch"
+              class="px-4 py-2.5 rounded-2xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/10 text-xs font-semibold text-white transition flex items-center gap-1.5"
+            >
+              <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+              Preview All
+            </button>
+            <button
+              type="button"
+              id="btn-download-batch"
+              class="ig-gradient hover:opacity-95 active:scale-[0.98] transition px-5 py-2.5 rounded-2xl text-xs font-semibold text-white shadow-lg shadow-pink-500/25 flex items-center gap-1.5"
+            >
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              Queue All Downloads
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Health Warnings Banner -->
+    <div id="env-warning" class="hidden mb-6 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs flex items-start gap-3">
+      <i data-lucide="alert-triangle" class="w-4 h-4 mt-0.5 shrink-0 text-amber-400"></i>
+      <div id="env-warning-text"></div>
+    </div>
+
+    <!-- Previews Section -->
+    <section id="preview-section" class="hidden mb-8">
+      <div class="flex items-center justify-between gap-3 mb-3 px-1">
+        <div class="flex items-center gap-2">
+          <h3 class="text-sm font-semibold text-white">Reel Preview</h3>
+          <span id="preview-count-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-white/10 text-zinc-300">0</span>
+        </div>
+        <button type="button" id="btn-clear-previews" class="text-xs text-zinc-400 hover:text-zinc-200 transition">Clear previews</button>
+      </div>
+      <div id="preview-list" class="grid grid-cols-1 gap-4"></div>
+    </section>
+
+    <!-- Download Queue Section -->
+    <section id="queue-section" class="hidden mb-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-3 px-1">
+        <div class="flex items-center gap-2">
+          <h3 class="text-sm font-semibold text-white">Download Queue</h3>
+          <span id="queue-count-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-300">0</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            id="btn-zip-all"
+            class="hidden px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-xs font-semibold text-emerald-300 transition flex items-center gap-1.5"
+          >
+            <i data-lucide="archive" class="w-3.5 h-3.5"></i>
+            Download All Ready (.zip)
+          </button>
+          <button type="button" id="btn-clear-queue" class="text-xs text-zinc-400 hover:text-zinc-200 transition">Clear finished</button>
+        </div>
+      </div>
+      <div id="queue-list" class="space-y-3"></div>
+    </section>
+
+    <!-- Quick Specs Strip -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-6">
+      <div class="glass rounded-2xl p-4 flex items-start gap-3">
+        <div class="w-9 h-9 rounded-xl bg-pink-500/15 border border-pink-500/20 flex items-center justify-center shrink-0">
+          <i data-lucide="maximize-2" class="w-4 h-4 text-pink-300"></i>
+        </div>
+        <div>
+          <h4 class="text-xs font-semibold text-white">4K Auto Upscale</h4>
+          <p class="text-[11px] text-zinc-400 mt-0.5 leading-relaxed">Instagram max 1080p ni FFmpeg Lanczos + CRF 18 tho 2160×3840 4K ki upscale chestundi.</p>
+        </div>
+      </div>
+      <div class="glass rounded-2xl p-4 flex items-start gap-3">
+        <div class="w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-500/20 flex items-center justify-center shrink-0">
+          <i data-lucide="music" class="w-4 h-4 text-violet-300"></i>
+        </div>
+        <div>
+          <h4 class="text-xs font-semibold text-white">Audio-Only MP3</h4>
+          <p class="text-[11px] text-zinc-400 mt-0.5 leading-relaxed">Reel background music leda voiceover ni direct 320 kbps MP3 ga extract cheyochu.</p>
+        </div>
+      </div>
+      <div class="glass rounded-2xl p-4 flex items-start gap-3">
+        <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/20 flex items-center justify-center shrink-0">
+          <i data-lucide="layers" class="w-4 h-4 text-amber-300"></i>
+        </div>
+        <div>
+          <h4 class="text-xs font-semibold text-white">Batch + ZIP</h4>
+          <p class="text-[11px] text-zinc-400 mt-0.5 leading-relaxed">Okasari multiple links queue chesi individual ga leda okka ZIP file ga save chesukondi.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="mt-8 text-center text-[11px] text-zinc-500">
+      Reel4K Local Server • Powered by yt-dlp &amp; FFmpeg • Use only for personal/authorized content.
+    </footer>
+  </div>
+
+  <script>
+    const INSTAGRAM_RE = /^https?:\/\/(www\.)?(instagram\.com|instagr\.am)\/(reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i;
+
+    const state = {
+      activeTab: 'single',
+      mode: '4k',
+      previews: [],
+      jobs: {}, // job_id -> job object
+      pollTimers: {},
+      serverOk: false,
+      ffmpegOk: true,
+      ytdlpOk: true,
+    };
+
+    const modeDescriptions = {
+      '4k': 'Auto: Highest original + FFmpeg 4K upscale (2160×3840)',
+      'original': 'Fastest: Original highest resolution without upscaling',
+      'mp3': 'Audio only: High-quality 320 kbps MP3 extraction',
+    };
+
+    function esc(str) {
+      const div = document.createElement('div');
+      div.textContent = str == null ? '' : String(str);
+      return div.innerHTML;
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const styles = {
+        info: 'bg-zinc-900/95 border-white/15 text-zinc-100',
+        success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-100',
+        error: 'bg-rose-950/95 border-rose-500/40 text-rose-100',
+      };
+      el.className = `pointer-events-auto animate-in px-4 py-3 rounded-2xl border shadow-xl text-xs font-medium flex items-center gap-2.5 ${styles[type] || styles.info}`;
+      const iconName = type === 'success' ? 'check-circle-2' : type === 'error' ? 'alert-circle' : 'info';
+      el.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 shrink-0"></i><span>${esc(message)}</span>`;
+      container.appendChild(el);
+      if (window.lucide) lucide.createIcons();
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3400);
+    }
+
+    function parseValidUrls(text) {
+      return (text || '')
+        .split(/\r?\n/)
+        .map(s => s.trim())
+        .filter(s => INSTAGRAM_RE.test(s));
+    }
+
+    function updateBatchCount() {
+      const urls = parseValidUrls(document.getElementById('batch-url-input').value);
+      document.getElementById('batch-count').textContent = `${urls.length} valid link${urls.length === 1 ? '' : 's'}`;
+    }
+
+    function setTab(tab) {
+      state.activeTab = tab;
+      const singleBtn = document.getElementById('tab-single');
+      const batchBtn = document.getElementById('tab-batch');
+      const singlePanel = document.getElementById('panel-single');
+      const batchPanel = document.getElementById('panel-batch');
+
+      if (tab === 'single') {
+        singleBtn.className = 'tab-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all bg-white/10 text-white shadow';
+        batchBtn.className = 'tab-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all text-zinc-400 hover:text-zinc-200';
+        singlePanel.classList.remove('hidden');
+        batchPanel.classList.add('hidden');
+      } else {
+        batchBtn.className = 'tab-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all bg-white/10 text-white shadow';
+        singleBtn.className = 'tab-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all text-zinc-400 hover:text-zinc-200';
+        batchPanel.classList.remove('hidden');
+        singlePanel.classList.add('hidden');
+        updateBatchCount();
+      }
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        if (btn.dataset.mode === mode) {
+          btn.className = 'mode-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ig-gradient text-white shadow-sm';
+        } else {
+          btn.className = 'mode-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition-all text-zinc-400 hover:text-zinc-200';
+        }
+      });
+      document.getElementById('mode-description').textContent = modeDescriptions[mode];
+      renderPreviews();
+    }
+
+    async function checkHealth() {
+      const dot = document.getElementById('status-dot');
+      const text = document.getElementById('status-text');
+      const warn = document.getElementById('env-warning');
+      const warnText = document.getElementById('env-warning-text');
+
+      try {
+        const res = await fetch('/api/health');
+        if (!res.ok) throw new Error('offline');
+        const data = await res.json();
+        state.serverOk = Boolean(data.ok);
+        state.ffmpegOk = Boolean(data.ffmpeg);
+        state.ytdlpOk = Boolean(data.yt_dlp);
+
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        text.textContent = data.ffmpeg ? 'Server Live • FFmpeg Ready' : 'Server Live • FFmpeg Missing';
+
+        if (!data.yt_dlp || !data.ffmpeg) {
+          const issues = [];
+          if (!data.yt_dlp) issues.push('<strong>yt-dlp</strong> install kaledu (<code>pip install -r requirements.txt</code>).');
+          if (!data.ffmpeg) issues.push('<strong>FFmpeg</strong> dorakaledu — 4K upscale & MP3 extraction kosam FFmpeg install cheyandi.');
+          warnText.innerHTML = issues.join(' ');
+          warn.classList.remove('hidden');
+        } else {
+          warn.classList.add('hidden');
+        }
+      } catch (e) {
+        dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+        text.textContent = 'Backend Disconnected';
+        warnText.innerHTML = 'Local Flask server connect kaledu. Terminal lo <code>python app.py</code> run chesi <code>http://127.0.0.1:5000</code> open cheyandi.';
+        warn.classList.remove('hidden');
+      }
+    }
+
+    function renderPreviews() {
+      const section = document.getElementById('preview-section');
+      const list = document.getElementById('preview-list');
+      const badge = document.getElementById('preview-count-badge');
+
+      if (!state.previews.length) {
+        section.classList.add('hidden');
+        list.innerHTML = '';
+        return;
+      }
+
+      section.classList.remove('hidden');
+      badge.textContent = state.previews.length;
+
+      const modeLabel = state.mode === '4k' ? 'Download 4K MP4' : state.mode === 'mp3' ? 'Download MP3 Audio' : 'Download Original HD';
+
+      list.innerHTML = state.previews.map((item, idx) => {
+        if (!item.ok) {
+          return `
+            <div class="glass rounded-2xl p-4 border border-rose-500/30 flex items-center justify-between gap-3">
+              <div class="text-xs text-rose-300">
+                <div class="font-semibold">Fetch fail ayindi</div>
+                <div class="text-rose-200/80 break-all mt-0.5">${esc(item.url)}</div>
+                <div class="text-zinc-400 mt-1">${esc(item.error || 'Unknown error')}</div>
+              </div>
+              <button type="button" data-remove-preview="${idx}" class="p-2 rounded-xl hover:bg-white/10 text-zinc-400">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+          `;
+        }
+
+        const thumbSrc = item.thumbnail_proxy || item.thumbnail || '';
+        const resFlow = state.mode === '4k'
+          ? `${esc(item.resolution_label || '1080p')} → ${esc(item.target_4k_label || '2160×3840')} 4K`
+          : state.mode === 'mp3'
+            ? '320 kbps MP3 Audio'
+            : `${esc(item.resolution_label || 'HD')} Original`;
+
+        return `
+          <div class="glass rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row gap-4 animate-in">
+            <div class="relative w-full sm:w-28 h-52 sm:h-44 rounded-2xl overflow-hidden bg-zinc-900 shrink-0 border border-white/10">
+              ${thumbSrc
+                ? `<img src="${esc(thumbSrc)}" alt="Reel thumbnail" class="w-full h-full object-cover" onerror="this.style.display='none'" />`
+                : `<div class="w-full h-full flex items-center justify-center text-zinc-600"><i data-lucide="film" class="w-8 h-8"></i></div>`
+              }
+              <div class="absolute bottom-2 right-2 px-2 py-0.5 rounded-lg bg-black/75 backdrop-blur text-[10px] font-semibold text-white">
+                ${esc(item.duration_label || '0:00')}
+              </div>
+            </div>
+
+            <div class="flex-1 min-w-0 flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-xs font-semibold text-pink-300 truncate">@${esc(item.uploader || 'instagram')}</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-zinc-300 shrink-0">${esc(item.resolution_label || 'HD')}</span>
+                  </div>
+                  <button type="button" data-remove-preview="${idx}" class="p-1.5 rounded-lg hover:bg-white/10 text-zinc-500 hover:text-zinc-200 transition shrink-0" title="Remove">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+                <p class="text-sm text-zinc-200 mt-2 line-clamp-3 leading-relaxed">${esc(item.caption || item.title)}</p>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/[0.06]">
+                <div class="flex items-center gap-1.5 text-[11px] text-zinc-400">
+                  <i data-lucide="${state.mode === 'mp3' ? 'music' : 'sparkles'}" class="w-3.5 h-3.5 text-pink-400"></i>
+                  <span class="font-medium text-zinc-200">${resFlow}</span>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    data-dl-index="${idx}"
+                    data-dl-mode="mp3"
+                    class="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-medium text-zinc-200 transition flex items-center gap-1.5"
+                  >
+                    <i data-lucide="music" class="w-3.5 h-3.5"></i>
+                    MP3
+                  </button>
+                  <button
+                    type="button"
+                    data-dl-index="${idx}"
+                    data-dl-mode="${esc(state.mode)}"
+                    class="ig-gradient hover:opacity-95 active:scale-[0.98] px-4 py-2 rounded-xl text-xs font-semibold text-white shadow-md shadow-pink-500/20 transition flex items-center gap-1.5"
+                  >
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    ${modeLabel}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons();
+
+      list.querySelectorAll('[data-remove-preview]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.removePreview);
+          state.previews.splice(idx, 1);
+          renderPreviews();
+        });
+      });
+
+      list.querySelectorAll('[data-dl-index]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = state.previews[Number(btn.dataset.dlIndex)];
+          const mode = btn.dataset.dlMode || state.mode;
+          if (item && item.ok) {
+            startSingleDownload(item.url, mode, item.title, item.uploader);
+          }
+        });
+      });
+    }
+
+    function renderQueue() {
+      const section = document.getElementById('queue-section');
+      const list = document.getElementById('queue-list');
+      const badge = document.getElementById('queue-count-badge');
+      const zipBtn = document.getElementById('btn-zip-all');
+
+      const jobs = Object.values(state.jobs).sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
+      if (!jobs.length) {
+        section.classList.add('hidden');
+        list.innerHTML = '';
+        return;
+      }
+
+      section.classList.remove('hidden');
+      badge.textContent = jobs.length;
+
+      const readyJobs = jobs.filter(j => j.status === 'ready');
+      if (readyJobs.length >= 2) {
+        zipBtn.classList.remove('hidden');
+      } else {
+        zipBtn.classList.add('hidden');
+      }
+
+      list.innerHTML = jobs.map(job => {
+        const isReady = job.status === 'ready';
+        const isError = job.status === 'error';
+        const pct = Math.max(0, Math.min(100, Number(job.progress || 0)));
+
+        const statusBadge = isReady
+          ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-semibold">READY</span>`
+          : isError
+            ? `<span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[10px] font-semibold">ERROR</span>`
+            : `<span class="px-2 py-0.5 rounded-full bg-pink-500/15 text-pink-300 border border-pink-500/30 text-[10px] font-semibold uppercase">${esc(job.status)}</span>`;
+
+        const barClass = isReady
+          ? 'bg-emerald-400'
+          : isError
+            ? 'bg-rose-500'
+            : 'ig-gradient progress-shimmer';
+
+        return `
+          <div class="glass rounded-2xl p-4 space-y-2.5 animate-in">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  ${statusBadge}
+                  <span class="text-xs font-semibold text-white truncate">${esc(job.file_name || job.title || 'Instagram Reel')}</span>
+                </div>
+                <p class="text-[11px] text-zinc-400 mt-1 truncate">
+                  ${isError ? esc(job.error || 'Download failed') : esc(job.stage || '')}
+                  ${job.resolution ? ` • <span class="text-zinc-300">${esc(job.resolution)}</span>` : ''}
+                  ${job.file_size_mb ? ` • <span class="text-zinc-300">${esc(job.file_size_mb)} MB</span>` : ''}
+                </p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                ${isReady && job.download_url
+                  ? `<a href="${esc(job.download_url)}" download class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold transition flex items-center gap-1.5">
+                      <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                      Save File
+                    </a>`
+                  : `<span class="text-xs font-semibold text-zinc-300 tabular-nums">${pct}%</span>`
+                }
+              </div>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-300 ${barClass}" style="width: ${isError ? 100 : pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function pollJob(jobId) {
+      if (state.pollTimers[jobId]) clearInterval(state.pollTimers[jobId]);
+      state.pollTimers[jobId] = setInterval(async () => {
+        try {
+          const res = await fetch(`/api/job/${jobId}`);
+          if (!res.ok) return;
+          const job = await res.json();
+          state.jobs[jobId] = job;
+          renderQueue();
+          if (job.status === 'ready') {
+            clearInterval(state.pollTimers[jobId]);
+            delete state.pollTimers[jobId];
+            showToast(`${job.file_name || 'Reel'} download ready!`, 'success');
+          } else if (job.status === 'error') {
+            clearInterval(state.pollTimers[jobId]);
+            delete state.pollTimers[jobId];
+            showToast(job.error || 'Download error', 'error');
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      }, 1200);
+    }
+
+    async function fetchInfoForUrls(urls) {
+      if (!urls.length) {
+        showToast('Valid Instagram Reel link ivvandi.', 'error');
+        return;
+      }
+      const btn = state.activeTab === 'single'
+        ? document.getElementById('btn-fetch-single')
+        : document.getElementById('btn-fetch-batch');
+      const originalHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Fetching...</span>`;
+      if (window.lucide) lucide.createIcons();
+
+      try {
+        const res = await fetch('/api/info', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ urls }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Fetch fail ayindi');
+        const items = data.items || [];
+        state.previews = [...items, ...state.previews.filter(p => !items.some(n => n.url === p.url))];
+        renderPreviews();
+        const okCount = items.filter(i => i.ok).length;
+        if (okCount > 0) {
+          showToast(`${okCount} reel preview${okCount > 1 ? 's' : ''} ready!`, 'success');
+        } else {
+          showToast('Reel preview fetch kaledu. Link check cheyandi.', 'error');
+        }
+      } catch (err) {
+        showToast(err.message || 'Server error', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    async function startSingleDownload(url, mode, title, uploader) {
+      try {
+        const res = await fetch('/api/download', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url, mode, title, uploader }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Download start kaledu');
+        state.jobs[data.job_id] = {
+          job_id: data.job_id,
+          url,
+          mode,
+          title: title || 'Instagram Reel',
+          uploader: uploader || '',
+          status: 'queued',
+          progress: 3,
+          stage: 'Queue lo add ayindi...',
+          created_at: Date.now() / 1000,
+        };
+        renderQueue();
+        pollJob(data.job_id);
+        showToast(`Download queued (${mode === '4k' ? '4K Auto Upscale' : mode.toUpperCase()})`, 'info');
+      } catch (err) {
+        showToast(err.message || 'Error starting download', 'error');
+      }
+    }
+
+    async function startBatchDownload() {
+      const urls = parseValidUrls(document.getElementById('batch-url-input').value);
+      if (!urls.length) {
+        showToast('Valid Instagram Reel links paste cheyandi.', 'error');
+        return;
+      }
+      try {
+        const res = await fetch('/api/batch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ urls, mode: state.mode }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Batch queue fail ayindi');
+        (data.job_ids || []).forEach((jid, i) => {
+          state.jobs[jid] = {
+            job_id: jid,
+            url: urls[i] || '',
+            mode: state.mode,
+            title: `Batch Reel #${i + 1}`,
+            status: 'queued',
+            progress: 2,
+            stage: 'Batch queue lo add ayindi...',
+            created_at: Date.now() / 1000 - i * 0.01,
+          };
+          pollJob(jid);
+        });
+        renderQueue();
+        showToast(`${data.job_ids.length} reels queue lo add ayyayi!`, 'success');
+      } catch (err) {
+        showToast(err.message || 'Error queueing batch', 'error');
+      }
+    }
+
+    async function downloadAllZip() {
+      const readyIds = Object.values(state.jobs)
+        .filter(j => j.status === 'ready')
+        .map(j => j.job_id);
+      if (!readyIds.length) return;
+
+      try {
+        const res = await fetch('/api/batch-zip', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ job_ids: readyIds }),
+        });
+        if (!res.ok) throw new Error('ZIP create kaledu');
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'instagram_reels_4k.zip';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Batch ZIP download start ayindi!', 'success');
+      } catch (err) {
+        showToast(err.message || 'ZIP download error', 'error');
+      }
+    }
+
+    // Event Bindings
+    document.getElementById('tab-single').addEventListener('click', () => setTab('single'));
+    document.getElementById('tab-batch').addEventListener('click', () => setTab('batch'));
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => setMode(btn.dataset.mode));
+    });
+
+    document.getElementById('btn-paste-single').addEventListener('click', async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          document.getElementById('single-url-input').value = text.trim();
+          showToast('Link paste ayindi!', 'info');
+        }
+      } catch {
+        showToast('Clipboard access blocked — Ctrl+V tho paste cheyandi.', 'error');
+      }
+    });
+
+    document.getElementById('btn-fetch-single').addEventListener('click', () => {
+      const url = document.getElementById('single-url-input').value.trim();
+      if (!INSTAGRAM_RE.test(url)) {
+        showToast('Valid Instagram Reel URL ivvandi.', 'error');
+        return;
+      }
+      fetchInfoForUrls([url]);
+    });
+
+    document.getElementById('single-url-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('btn-fetch-single').click();
+      }
+    });
+
+    document.getElementById('batch-url-input').addEventListener('input', updateBatchCount);
+    document.getElementById('btn-clear-batch').addEventListener('click', () => {
+      document.getElementById('batch-url-input').value = '';
+      updateBatchCount();
+    });
+    document.getElementById('btn-fetch-batch').addEventListener('click', () => {
+      fetchInfoForUrls(parseValidUrls(document.getElementById('batch-url-input').value));
+    });
+    document.getElementById('btn-download-batch').addEventListener('click', startBatchDownload);
+
+    document.getElementById('btn-clear-previews').addEventListener('click', () => {
+      state.previews = [];
+      renderPreviews();
+    });
+    document.getElementById('btn-clear-queue').addEventListener('click', () => {
+      Object.keys(state.jobs).forEach(id => {
+        if (state.jobs[id].status === 'ready' || state.jobs[id].status === 'error') {
+          delete state.jobs[id];
+        }
+      });
+      renderQueue();
+    });
+    document.getElementById('btn-zip-all').addEventListener('click', downloadAllZip);
+
+    // Init
+    if (window.lucide) lucide.createIcons();
+    checkHealth();
+  </script>
+</body>
+</html>
